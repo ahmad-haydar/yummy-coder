@@ -63,8 +63,8 @@ You need to add your OpenAI API key to this file before using the application:
 ### Steps
 1. Clone the repository:
    ```
-   git clone https://github.com/yourusername/open-coder.git
-   cd open-coder
+   git clone https://github.com/ahmad-haydar/yummy-coder.git
+   cd yummy-coder
    ```
 
 2. Install dependencies:
@@ -80,14 +80,10 @@ You need to add your OpenAI API key to this file before using the application:
 4. Build for your platform:
    ```
    # For all platforms
-   npm run dist
+   npm run build
    
    # For specific platforms
-   npm run dist-win
-   npm run dist-mac
-   npm run dist-linux
+   npm run build:win
+   npm run build:mac
+   npm run build:linux
    ```
-
-## License
-
-MIT
