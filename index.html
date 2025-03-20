@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>YummyCoder</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/dracula.min.css">
+  <style>
+    html {
+      width: 100%;
+      height: 100%;
+      background: none;
+    }
+    
+    body {
+      margin: 0; 
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: none;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+    }
+    
+    /* Main content container */
+    .app-container {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+    
+    /* Left sidebar for instruction banner */
+    .sidebar {
+      width: 240px;
+      padding: 10px;
+      box-sizing: border-box;
+      height: 100vh;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-start;
+    }
+    
+    /* Main content area */
+    .main-content {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      position: relative;
+      padding-left: 0;
+      padding-top: 10px;
+      height: 100vh;
+    }
+    
+    /* Consistent colors and transparency for UI elements */
+    :root {
+      --bg-color: rgba(18, 18, 18, 0.9);
+      --bg-color-lighter: rgba(28, 28, 28, 0.9);
+      --border-color: rgba(255, 255, 255, 0.12);
+      --text-color: #fff;
+      --highlight-color: rgba(255, 255, 255, 0.1);
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      --blur-amount: 5px;
+    }
+    
+    /* Improved instruction banner */
+    #instruction-banner {
+      background: var(--bg-color);
+      color: var(--text-color);
+      padding: 12px;
+      font-size: 13px;
+      border-radius: 12px;
+      z-index: 9999;
+      box-shadow: var(--shadow);
+      user-select: none;
+      text-shadow: 0 0 2px rgba(0,0,0,0.9);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(var(--blur-amount));
+      font-weight: 500;
+      line-height: 1.5;
+      opacity: 0.95;
+      max-height: 90vh;
+      overflow-y: auto;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    
+    /* Ensure scroll works on banner when it gets too tall */
+    #instruction-banner::-webkit-scrollbar {
+      width: 5px;
+    }
+    
+    #instruction-banner::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.1);
+    }
+    
+    #instruction-banner::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.3);
+      border-radius: 3px;
+    }
+    
+    /* Remove key styling */
+    .key, .key-plus {
+      display: none;
+    }
+    
+    .shortcut {
+      display: inline-block;
+      background: var(--bg-color-lighter);
+      border-radius: 4px;
+      padding: 3px 6px;
+      margin: 2px 0;
+      border: 1px solid var(--border-color);
+      font-family: 'Fira Code', Consolas, 'Courier New', monospace;
+      font-size: 11px;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+      color: var(--text-color);
+    }
+    
+    #response-overlay {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      background: transparent;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s;
+      backdrop-filter: none;
+    }
+    
+    #response-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    #response-box {
+      width: 90%;
+      max-width: 900px;
+      max-height: 95vh;
+      overflow-y: auto;
+      background: var(--bg-color);
+      color: var(--text-color);
+      padding: 18px;
+      margin: 0;
+      box-sizing: border-box;
+      font-size: 14px;
+      line-height: 1.5;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      text-shadow: 0 0 2px rgba(0,0,0,0.8);
+      backdrop-filter: blur(var(--blur-amount));
+      border: 1px solid var(--border-color);
+      transition: all 0.4s ease;
+    }
+    
+    #response-box::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    #response-box::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.1);
+      border-radius: 4px;
+    }
+    
+    #response-box::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.3);
+      border-radius: 4px;
+    }
+    
+    pre {
+      background: var(--bg-color-lighter);
+      color: var(--text-color);
+      padding: 0;
+      border-radius: 12px;
+      white-space: pre;
+      overflow-x: auto;
+      margin: 1em 0;
+      border: 1px solid var(--border-color);
+      font-family: 'Fira Code', Consolas, 'Courier New', monospace;
+      position: relative;
+      text-shadow: 0 0 3px rgba(0,0,0,0.9);
+    }
+    
+    /* CodeMirror customization */
+    .CodeMirror {
+      height: auto;
+      background: var(--bg-color-lighter) !important;
+      color: var(--text-color) !important;
+      border-radius: 12px;
+      font-family: 'Fira Code', Consolas, 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      text-shadow: 0 0 2px rgba(0,0,0,0.9);
+    }
+    
+    .CodeMirror-gutters {
+      background: var(--bg-color) !important;
+      border-right: 1px solid var(--border-color);
+      padding-right: 5px;
+    }
+    
+    .CodeMirror-linenumber {
+      color: #888 !important;
+    }
+    
+    code {
+      font-family: 'Fira Code', Consolas, 'Courier New', monospace;
+      background: var(--bg-color-lighter);
+      color: var(--text-color);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    
+    #response-box p {
+      margin: 0 0 10px 0;
+    }
+    
+    #response-box p:last-child {
+      margin-bottom: 0;
+    }
+    
+    .error-message {
+      color: #ff4444;
+      background: rgba(255,68,68,0.1);
+      padding: 15px;
+      border-radius: 6px;
+      border-left: 4px solid #ff4444;
+      margin: 10px 0;
+    }
+    
+    /* Loading spinner */
+    .loading-spinner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0;
+      flex-direction: column;
+    }
+    
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+      margin-bottom: 15px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .loading-text {
+      font-size: 14px;
+      color: #fff;
+      margin-top: 5px;
+      font-weight: 500;
+      text-align: center;
+    }
+    
+    /* Pulsing animation for loading text */
+    .pulsing-text {
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    /* Remove cursor animation since we'll use pulsing text instead */
+    .cursor {
+      display: none;
+    }
+    
+    .status-message {
+      font-size: 12px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding-bottom: 5px;
+      margin-bottom: 8px;
+    }
+    
+    /* Welcome menu - more compact */
+    #welcome-menu {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--bg-color);
+      color: var(--text-color);
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 9000;
+      width: 85%;
+      max-width: 500px;
+      backdrop-filter: blur(var(--blur-amount));
+      border: 1px solid var(--border-color);
+      display: none;
+      text-align: center;
+    }
+    
+    #welcome-menu h1 {
+      font-size: 18px;
+      margin: 0 0 8px 0;
+      color: #fff;
+    }
+    
+    #welcome-menu p {
+      font-size: 12px;
+      margin: 0 0 8px 0;
+      line-height: 1.4;
+      color: rgba(255,255,255,0.9);
+    }
+    
+    #welcome-menu .shortcut-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      justify-content: center;
+      gap: 4px;
+      margin: 10px 0;
+    }
+    
+    #welcome-menu .shortcut-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+    
+    #welcome-menu .app-logo {
+      margin-bottom: 8px;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 8px;
+    }
+    
+    #welcome-menu .app-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+    
+    #welcome-menu .hint-text {
+      font-size: 11px;
+      margin-top: 10px;
+      opacity: 0.7;
+      color: rgba(255,255,255,0.8);
+    }
+    
+    /* Update notification */
+    #update-notification {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-color);
+      color: var(--text-color);
+      padding: 12px 15px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      z-index: 10001;
+      border: 1px solid var(--border-color);
+      display: none;
+      max-width: 300px;
+      font-size: 12px;
+      backdrop-filter: blur(var(--blur-amount));
+    }
+    
+    #update-notification a {
+      color: #4da3ff;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 8px;
+      font-weight: bold;
+    }
+    
+    #update-notification a:hover {
+      text-decoration: underline;
+    }
+    
+    #update-close {
+      position: absolute;
+      top: 5px;
+      right: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      opacity: 0.6;
+    }
+    
+    #update-close:hover {
+      opacity: 1;
+    }
+    
+    /* Multi-page status indicator */
+    #multi-page-status {
+      position: fixed;
+      bottom: 40px;
+      right: calc(50% - 250px);  /* Half of welcome menu width (500px) */
+      background: var(--bg-color);
+      color: var(--text-color);
+      padding: 15px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 10000;
+      border: 1px solid var(--border-color);
+      max-width: 220px;
+      font-size: 12px;
+      backdrop-filter: blur(var(--blur-amount));
+      display: none;
+    }
+    
+    #multi-page-status .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding-bottom: 6px;
+    }
+    
+    #multi-page-status .status-title {
+      font-weight: bold;
+      font-size: 13px;
+      color: #4da3ff;
+    }
+    
+    #multi-page-status .status-close {
+      display: none;
+    }
+    
+    #multi-page-status .screenshot-count {
+      display: inline-block;
+      background: rgba(77, 163, 255, 0.3);
+      padding: 3px 8px;
+      border-radius: 12px;
+      margin-left: 4px;
+      font-weight: bold;
+      color: #fff;
+    }
+    
+    #multi-page-status .status-info {
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    
+    #multi-page-status .status-hint {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+    
+    #multi-page-status .thumbnail-container {
+      display: flex;
+      overflow-x: auto;
+      margin-top: 8px;
+      padding-bottom: 8px;
+      max-width: 190px;
+      gap: 6px;
+      align-items: center;
+    }
+    
+    #multi-page-status .screenshot-thumbnail {
+      width: 60px;
+      height: 40px;
+      object-fit: contain;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+      background: var(--bg-color-lighter);
+      padding: 2px;
+    }
+    
+    #multi-page-status .screenshot-thumbnail.error {
+      border-color: rgba(255, 68, 68, 0.3);
+    }
+    
+    #multi-page-status .thumbnail-counter {
+      background: rgba(77, 163, 255, 0.8);
+      color: white;
+      font-size: 10px;
+      font-weight: bold;
+      height: 20px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="sidebar">
+      <div id="instruction-banner"></div>
+    </div>
+    <div class="main-content">
+      <div id="response-overlay">
+        <div id="response-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome Menu -->
+  <div id="welcome-menu">
+    <div class="app-logo">
+      <img src="./assets/icon.png" alt="YummyCoder">
+    </div>
+    <h1>YummyCoder</h1>
+    <p>Take a screenshot of a coding problem to get a detailed solution.</p>
+    
+    <div class="shortcut-list">
+      <div class="shortcut-item">
+        <span class="shortcut">Ctrl+Shift+S</span> Take screenshot
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut">Ctrl+Shift+A</span> Add page
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut">Ctrl+Shift+R</span> Reset
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut">Ctrl+Shift+Q</span> Quit
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut">Ctrl+Alt+↑↓←→</span> Move
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut">Ctrl+Shift+=/-</span> Opacity
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut">Ctrl+Shift+B</span> Toggle visibility
+      </div>
+    </div>
+    
+    <p class="hint-text">For single page: Position over problem, press Ctrl+Shift+S</p>
+    <p class="hint-text">For multi-page: Press Ctrl+Shift+A for each page, then Ctrl+Shift+S to finalize</p>
+  </div>
+  
+  <!-- Update Notification -->
+  <div id="update-notification">
+    <span id="update-close">×</span>
+    <strong>Update Available</strong>
+    <p>A new version of YummyCoder is available.</p>
+    <a href="#" id="update-link">Download v<span id="update-version"></span></a>
+  </div>
+  
+  <!-- Multi-page Status Indicator -->
+  <div id="multi-page-status">
+    <div class="status-header">
+      <div class="status-title">Multi-page Mode</div>
+      <div class="status-close">×</div>
+    </div>
+    <div class="status-info">
+      Captured: <span class="screenshot-count">0</span> pages
+    </div>
+    <div class="thumbnail-container" id="thumbnails">
+      <!-- Thumbnails will be added here -->
+    </div>
+    <div class="status-hint">Press Ctrl+Shift+S to finalize all pages</div>
+  </div>
+  
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+  <!-- CodeMirror language modes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/clike/clike.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/ruby/ruby.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/go/go.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/sql/sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script>
+    const ipcRenderer = require('electron').ipcRenderer;
+    let pendingCodeMirrorSetup = false;
+    
+    // Configure marked options
+    marked.setOptions({
+      breaks: true,
+      gfm: true
+    });
+    
+    // Welcome menu functionality
+    const showWelcomeMenu = () => {
+      const welcomeMenu = document.getElementById('welcome-menu');
+      welcomeMenu.style.display = 'block';
+      
+      // Hide sidebar and multi-page status when welcome menu is visible
+      document.querySelector('.sidebar').style.visibility = 'hidden';
+      showMultiPageStatus(false);
+    };
+    
+    const hideWelcomeMenu = () => {
+      document.getElementById('welcome-menu').style.display = 'none';
+      
+      // Show sidebar when welcome menu is hidden
+      document.querySelector('.sidebar').style.visibility = 'visible';
+    };
+    
+    // Global variables for streaming
+    let currentMarkdown = '';
+    let isStreaming = false;
+    let renderTimer = null;
+    let loadingMessage = 'Loading solution...'; // Store the loading message
+    
+    // Global variables for thumbnails
+    let thumbnails = [];
+    
+    // Function to position the instruction banner based on screen size and content
+    function positionInstructionBanner() {
+      const responseOverlay = document.getElementById('response-overlay');
+      const instruction = document.getElementById('instruction-banner');
+      
+      if (responseOverlay.classList.contains('visible')) {
+        // Keep banner in fixed position and ensure it's visible
+        instruction.style.opacity = '0.95';
+      }
+    }
+    
+    const showOverlay = () => {
+      const overlay = document.getElementById('response-overlay');
+      overlay.classList.add('visible');
+      
+      // Ensure banner stays visible
+      positionInstructionBanner();
+    };
+    
+    const hideOverlay = () => {
+      const overlay = document.getElementById('response-overlay');
+      overlay.classList.remove('visible');
+    };
+    
+    const updateBanner = (text, show = true) => {
+      const banner = document.getElementById('instruction-banner');
+      banner.style.opacity = show ? '0.95' : '0';
+      
+      // Always display all controls with simple text shortcuts
+      const allControls = `
+        <div style="margin-bottom: 4px;font-size:12px;"><b>Screenshot Controls:</b></div>
+        <span class="shortcut">Ctrl+Shift+S</span> Take/finalize screenshot<br>
+        <span class="shortcut">Ctrl+Shift+A</span> Add page (multi-mode)<br>
+        <span class="shortcut">Ctrl+Shift+R</span> Reset/restart<br>
+        <span class="shortcut">Ctrl+Shift+Q</span> Quit application<br>
+        <div style="margin: 4px 0;font-size:12px;"><b>Navigation:</b></div>
+        <span class="shortcut">Ctrl+Alt+↑↓←→</span> Move window<br>
+        <span class="shortcut">Ctrl+Alt+Shift+↑↓</span> Scroll content<br>
+        <div style="margin: 4px 0;font-size:12px;"><b>Display:</b></div>
+        <span class="shortcut">Ctrl+Shift+=</span> Increase opacity<br>
+        <span class="shortcut">Ctrl+Shift+-</span> Decrease opacity<br>
+        <span class="shortcut">Ctrl+Shift+B</span> Toggle visibility
+      `;
+      
+      banner.innerHTML = allControls;
+      
+      // If there's a specific status message, add it at the top
+      if (text && text !== "") {
+        const statusDiv = document.createElement('div');
+        statusDiv.className = 'status-message';
+        statusDiv.style.borderBottom = '1px solid rgba(255,255,255,0.2)';
+        statusDiv.style.paddingBottom = '4px';
+        statusDiv.style.marginBottom = '6px';
+        statusDiv.textContent = text;
+        banner.insertBefore(statusDiv, banner.firstChild);
+      }
+    };
+    
+    const showLoadingIndicator = (message = 'Loading solution...') => {
+      loadingMessage = message; // Store the message for reuse in streaming
+      const responseBox = document.getElementById('response-box');
+      responseBox.innerHTML = `
+        <div class="loading-spinner">
+          <div class="spinner"></div>
+          <div class="loading-text pulsing-text">${message}</div>
+          <div class="loading-text" style="font-size: 12px; opacity: 0.8; margin-top: 0;">Preparing your interview-style solution</div>
+        </div>
+      `;
+      showOverlay();
+    };
+    
+    // Language mode mapping
+    const languageModes = {
+      javascript: 'javascript',
+      js: 'javascript',
+      typescript: 'javascript',
+      ts: 'javascript',
+      python: 'python',
+      py: 'python',
+      java: 'text/x-java',
+      kotlin: 'text/x-kotlin',
+      c: 'text/x-csrc',
+      cpp: 'text/x-c++src',
+      'c++': 'text/x-c++src',
+      csharp: 'text/x-csharp',
+      'c#': 'text/x-csharp',
+      cs: 'text/x-csharp',
+      ruby: 'ruby',
+      go: 'go',
+      rust: 'rust',
+      sql: 'sql',
+      php: 'php',
+      html: 'htmlmixed',
+      xml: 'xml',
+      css: 'css',
+      json: 'javascript',
+      plaintext: 'plaintext',
+      text: 'plaintext'
+    };
+    
+    // Create CodeMirror editor for a code block
+    function createCodeMirrorEditor(codeElement) {
+      const code = codeElement.textContent || '';
+      let language = 'plaintext';
+      
+      // Skip if this element is already processed or empty
+      if (codeElement.dataset.processed === 'true' || !code.trim()) {
+        return null;
+      }
+      
+      // Try to extract the language from class
+      if (codeElement.className) {
+        const match = codeElement.className.match(/language-(\w+)/);
+        if (match && match[1]) {
+          const langKey = match[1].toLowerCase();
+          language = languageModes[langKey] || 'plaintext';
+        }
+      }
+      
+      // Create a unique ID for this code block if it doesn't have one
+      if (!codeElement.id) {
+        codeElement.id = 'code-' + Math.random().toString(36).substr(2, 9);
+      }
+      
+      // Find parent pre
+      const pre = codeElement.parentNode;
+      
+      // Check if the pre element already has a CodeMirror instance
+      if (pre.querySelector('.CodeMirror')) {
+        return null;
+      }
+      
+      // Mark as processed before we modify the DOM
+      codeElement.dataset.processed = 'true';
+      
+      // Store the code content
+      const codeContent = code;
+      
+      // Clear pre without removing it
+      pre.innerHTML = '';
+      
+      // Create CodeMirror
+      try {
+        const editor = CodeMirror(pre, {
+          value: codeContent,
+          mode: language,
+          lineNumbers: true,
+          readOnly: true,
+          theme: 'dracula',
+          viewportMargin: Infinity,
+          lineWrapping: true
+        });
+        
+        return editor;
+      } catch (e) {
+        console.error('CodeMirror creation error:', e);
+        // Fallback - display code without CodeMirror
+        pre.innerHTML = `<code>${codeContent}</code>`;
+        return null;
+      }
+    }
+    
+    // Render streaming content
+    function renderStreamContent() {
+      const responseBox = document.getElementById('response-box');
+      
+      // Render markdown
+      responseBox.innerHTML = marked.parse(currentMarkdown);
+      
+      // Apply CodeMirror to any completed code blocks
+      const codeElements = responseBox.querySelectorAll('pre code');
+      codeElements.forEach(createCodeMirrorEditor);
+      
+      // Add loading indicator at the end if still streaming
+      if (isStreaming) {
+        // Remove any existing loading elements
+        const existingLoaders = responseBox.querySelectorAll('.stream-loading');
+        existingLoaders.forEach(el => el.remove());
+        
+        // Append loading indicator at the end
+        const loadingElement = document.createElement('div');
+        loadingElement.className = 'loading-spinner stream-loading';
+        loadingElement.style.margin = '10px 0';
+        loadingElement.style.flexDirection = 'row';
+        loadingElement.style.gap = '10px';
+        
+        const spinnerElement = document.createElement('div');
+        spinnerElement.className = 'spinner';
+        spinnerElement.style.width = '20px';
+        spinnerElement.style.height = '20px';
+        spinnerElement.style.marginBottom = '0';
+        
+        const textElement = document.createElement('div');
+        textElement.className = 'loading-text pulsing-text';
+        textElement.textContent = loadingMessage; // Use the stored message
+        
+        loadingElement.appendChild(spinnerElement);
+        loadingElement.appendChild(textElement);
+        responseBox.appendChild(loadingElement);
+      }
+      
+      // Scroll to bottom
+      responseBox.scrollTop = responseBox.scrollHeight;
+    }
+    
+    // Process streaming chunk
+    function processStreamChunk(chunk) {
+      currentMarkdown += chunk;
+      
+      // Check if this chunk completes a code block
+      const codeBlockCompleted = 
+        (chunk.includes('```') && currentMarkdown.split('```').length % 2 === 1) || 
+        chunk.includes('\n\n');
+        
+      if (codeBlockCompleted) {
+        pendingCodeMirrorSetup = true;
+      }
+      
+      // Throttle rendering to improve performance
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(() => {
+        renderStreamContent();
+        
+        // Setup CodeMirror if needed
+        if (pendingCodeMirrorSetup) {
+          setupCodeMirrorDebounced();
+        }
+      }, 100);
+    }
+    
+    const handlers = {
+      'loading-start': (event, message) => {
+        hideWelcomeMenu();
+        showLoadingIndicator(message || 'Loading solution...');
+        currentMarkdown = '';
+        isStreaming = true;
+        pendingCodeMirrorSetup = false;
+        document.getElementById('response-box').querySelectorAll('[data-processed]')
+          .forEach(el => el.removeAttribute('data-processed'));
+      },
+      
+      'stream-chunk': (event, chunk) => {
+        processStreamChunk(chunk);
+      },
+      
+      'loading-end': (event, fullResponse) => {
+        isStreaming = false;
+        if (fullResponse) {
+          currentMarkdown = fullResponse;
+        }
+        clearTimeout(renderTimer);
+        
+        setTimeout(() => {
+          const responseBox = document.getElementById('response-box');
+          responseBox.innerHTML = marked.parse(currentMarkdown);
+          responseBox.querySelectorAll('pre code').forEach(createCodeMirrorEditor);
+          responseBox.querySelectorAll('.stream-loading').forEach(el => el.remove());
+          updateBanner("Ctrl+Shift+R: Repeat process");
+        }, 300);
+      },
+      
+      'show-welcome': () => {
+        showWelcomeMenu();
+        showMultiPageStatus(false);
+      },
+      
+      'analysis-result': (event, result) => {
+        showOverlay();
+        const responseBox = document.getElementById('response-box');
+        responseBox.innerHTML = marked.parse(result);
+        responseBox.querySelectorAll('pre code').forEach(createCodeMirrorEditor);
+        updateBanner("Ctrl+Shift+R: Repeat process");
+      },
+      
+      'error': (event, error) => {
+        showOverlay();
+        if (error === 'Processing stopped by reset') {
+          document.getElementById('response-box').innerHTML = '';
+          hideOverlay();
+          return;
+        }
+        document.getElementById('response-box').innerHTML = 
+          `<div class="error-message">
+            <strong>Error:</strong> ${error}
+            <br><small>Press Ctrl+Shift+R to try again</small>
+          </div>`;
+      },
+      
+      'update-instruction': (event, instruction) => {
+        updateBanner(instruction, true);
+        if (instruction.includes('Multi-page mode active') || 
+            (instruction.includes('Page') && instruction.includes('added'))) {
+          showMultiPageStatus(true);
+        }
+      },
+      
+      'hide-instruction': () => {
+        updateBanner('', false);
+      },
+      
+      'clear-result': () => {
+        document.getElementById('response-box').innerHTML = "";
+        hideOverlay();
+        showMultiPageStatus(false);
+      }
+    };
+    
+    Object.entries(handlers).forEach(([channel, handler]) => {
+      ipcRenderer.on(channel, handler);
+    });
+    
+    // Handle window resize
+    window.addEventListener('resize', positionInstructionBanner);
+    
+    // Handle mutation of the response overlay
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.attributeName === 'class') {
+          positionInstructionBanner();
+        }
+      });
+    });
+    
+    const responseOverlay = document.getElementById('response-overlay');
+    observer.observe(responseOverlay, { attributes: true });
+    
+    window.addEventListener('unload', () => {
+      Object.keys(handlers).forEach(channel => {
+        ipcRenderer.removeAllListeners(channel);
+      });
+      observer.disconnect();
+    });
+    
+    // Handle scroll events
+    ipcRenderer.on('scroll', (event, amount) => {
+      const responseBox = document.getElementById('response-box');
+      responseBox.scrollTop += amount;
+    });
+    
+    // Show welcome screen on load
+    document.addEventListener('DOMContentLoaded', () => {
+      showWelcomeMenu();
+      updateBanner("Ready to take screenshots");
+    });
+
+    // Create a debounced function for CodeMirror setup
+    function debounce(func, wait) {
+      let timeout;
+      return function() {
+        const context = this;
+        const args = arguments;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(context, args), wait);
+      };
+    }
+    
+    // Debounced version of CodeMirror setup
+    const setupCodeMirrorDebounced = debounce(() => {
+      if (!pendingCodeMirrorSetup) return;
+      
+      const responseBox = document.getElementById('response-box');
+      const codeElements = responseBox.querySelectorAll('pre code:not([data-processed="true"])');
+      
+      if (codeElements.length > 0) {
+        codeElements.forEach(createCodeMirrorEditor);
+      }
+      
+      pendingCodeMirrorSetup = false;
+    }, 300);
+
+    // Add update-available handler
+    ipcRenderer.on('update-available', (event, updateInfo) => {
+      const notification = document.getElementById('update-notification');
+      const versionSpan = document.getElementById('update-version');
+      const updateLink = document.getElementById('update-link');
+      
+      versionSpan.textContent = updateInfo.version;
+      updateLink.href = updateInfo.releaseUrl;
+      notification.style.display = 'block';
+      
+      // Open link in external browser
+      updateLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        require('electron').shell.openExternal(updateInfo.releaseUrl);
+      });
+      
+      // Close button
+      document.getElementById('update-close').addEventListener('click', () => {
+        notification.style.display = 'none';
+      });
+    });
+
+    // Show multi-page status
+    const showMultiPageStatus = (visible = true) => {
+      const statusElement = document.getElementById('multi-page-status');
+      statusElement.style.display = visible ? 'block' : 'none';
+    };
+    
+    // Update screenshot count in multi-page status
+    const updateScreenshotCount = (count) => {
+      const countElement = document.querySelector('#multi-page-status .screenshot-count');
+      countElement.textContent = count;
+    };
+    
+    // Reset multi-page status to default state
+    const resetMultiPageStatus = () => {
+      const statusInfo = document.querySelector('#multi-page-status .status-info');
+      statusInfo.innerHTML = 'Captured: <span class="screenshot-count">0</span> pages';
+      
+      const hintElement = document.querySelector('#multi-page-status .status-hint');
+      hintElement.innerHTML = 'Press Ctrl+Shift+S to finalize all pages';
+      
+      const statusPanel = document.getElementById('multi-page-status');
+      statusPanel.classList.remove('finalized');
+      
+      clearThumbnails();
+    };
+    
+    // Add thumbnail to multi-page status
+    const addThumbnail = (base64Image) => {
+      const container = document.getElementById('thumbnails');
+      thumbnails.push(base64Image);
+      const totalThumbs = thumbnails.length;
+      
+      container.innerHTML = '';
+      
+      const createThumbnail = (imageData) => {
+        const img = document.createElement('img');
+        img.className = 'screenshot-thumbnail';
+        
+        // Log the first few characters of the base64 string to verify it's valid
+        console.log('Thumbnail data preview:', imageData.substring(0, 50));
+        
+        // Make sure we're using the correct data URL format
+        if (!imageData.startsWith('data:image')) {
+          img.src = `data:image/png;base64,${imageData}`;
+        } else {
+          img.src = imageData;
+        }
+        
+        img.onerror = () => {
+          console.error('Failed to load thumbnail');
+          img.src = ''; // Clear the source on error
+          img.style.background = 'var(--bg-color-lighter)';
+        };
+        
+        img.onload = () => {
+          console.log('Thumbnail loaded successfully');
+        };
+        
+        return img;
+      };
+      
+      if (totalThumbs <= 2) {
+        thumbnails.forEach(thumb => {
+          container.appendChild(createThumbnail(thumb));
+        });
+      } else {
+        container.appendChild(createThumbnail(thumbnails[0]));
+        container.appendChild(createThumbnail(thumbnails[1]));
+        
+        const counter = document.createElement('div');
+        counter.className = 'thumbnail-counter';
+        counter.textContent = `+${totalThumbs - 2}`;
+        container.appendChild(counter);
+      }
+    };
+    
+    // Clear thumbnails
+    const clearThumbnails = () => {
+      const container = document.getElementById('thumbnails');
+      container.innerHTML = '';
+      thumbnails = [];
+    };
+    
+    // Add new handlers for multi-page mode
+    ipcRenderer.on('multi-mode-activated', () => {
+      showMultiPageStatus(true);
+      updateScreenshotCount(0);
+      clearThumbnails();
+    });
+    
+    ipcRenderer.on('screenshot-added', (event, count, thumbnailData) => {
+      console.log('Screenshot added, count:', count);
+      console.log('Thumbnail data received:', thumbnailData ? 'yes' : 'no');
+      
+      updateScreenshotCount(count);
+      if (thumbnailData) {
+        addThumbnail(thumbnailData);
+      } else {
+        console.error('No thumbnail data received');
+      }
+    });
+    
+    // Add handler for status updates
+    ipcRenderer.on('update-status', (event, data) => {
+      if (data.status === 'finalizing' || data.status === 'completed') {
+        showMultiPageStatus(false);
+        resetMultiPageStatus();
+      }
+    });
+    
+    ipcRenderer.on('multi-mode-reset', () => {
+      showMultiPageStatus(false);
+      resetMultiPageStatus();
+    });
+  </script>
+</body>
+</html>

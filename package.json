@@ -1,0 +1,165 @@
+{
+  "name": "yummy-coder",
+  "productName": "YummyCoder",
+  "version": "1.0.0",
+  "description": "AI-powered interview coding assistant",
+  "author": {
+    "name": "DeaconBeacon",
+    "email": "secret@deaconbeacon.com"
+  },
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux",
+    "build:all": "electron-builder -mwl",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --publish never"
+  },
+  "build": {
+    "appId": "com.yummycoder.app",
+    "productName": "YummyCoder",
+    "copyright": "Copyright © 2024 DeaconBeacon",
+    "asar": true,
+    "asarUnpack": [
+      "assets/**/*"
+    ],
+    "files": [
+      "**/*",
+      "assets/**/*",
+      "!{config.json,config-example.json,README.md,*.{iml,o,hprof,orig,pyc,pyo,rbc,swp,csproj,sln,xproj,md}}",
+      "!{.env,.env.*,.eslintrc,.eslintignore,.prettierrc}",
+      "!{.git,.gitignore,.travis.yml,.gitlab-ci.yml,.github}",
+      "!{test,tests,__tests__,docs,doc,documentation}",
+      "!{debug,release,.vscode,.idea,.vs}",
+      "!**/*.{map,ts,tsx}",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
+      "!**/node_modules/*.d.ts",
+      "!**/node_modules/.bin",
+      "!**/*.{iml,o,hprof,orig,pyc,pyo,rbc}",
+      "!**/._*",
+      "!**/{.DS_Store,.git,.hg,.svn,CVS,RCS,SCCS,__pycache__,thumbs.db,.gitignore,.gitattributes}"
+    ],
+    "extraResources": [
+      {
+        "from": "config-example.json",
+        "to": "../config-example.json"
+      },
+      {
+        "from": "instruction.txt",
+        "to": "./instruction.txt"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "publisherName": "OpenCoder Team",
+      "signingHashAlgorithms": ["sha256"],
+      "certificateSubjectName": null,
+      "certificateSha1": null,
+      "signAndEditExecutable": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "icon": "assets/icon-mac.png",
+      "category": "public.app-category.developer-tools",
+      "darkModeSupport": true,
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        },
+        {
+          "target": "rpm",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "category": "Development",
+      "maintainer": "OpenCoder Team <info@opencoder.example.com>"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "runAfterFinish": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "menuCategory": true
+    },
+    "dmg": {
+      "icon": "assets/icon-mac.png",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "window": {
+        "width": 540,
+        "height": 400
+      }
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "protocols": {
+      "name": "OpenCoder Protocol",
+      "schemes": [
+        "opencoder"
+      ]
+    },
+    "publish": {
+      "provider": "github",
+      "private": true
+    },
+    "compression": "maximum",
+    "removePackageScripts": true,
+    "removePackageKeywords": true
+  },
+  "dependencies": {
+    "openai": "^4.24.1",
+    "screenshot-desktop": "^1.15.0"
+  },
+  "devDependencies": {
+    "electron": "^28.1.0",
+    "electron-builder": "^24.9.1"
+  }
+}
